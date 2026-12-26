@@ -1,0 +1,31 @@
+services:
+  broker:
+    image: rabbitmq:4-alpine
+    hostname: estimates-broker
+    environment:
+      RABBITMQ_DEFAULT_USER: lab
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?Set RABBIT_PASSWORD for this local lab}
+    volumes:
+      - messages:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    build: .
+    environment:
+      RABBIT_HOST: broker
+      RABBIT_USER: lab
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:?Set RABBIT_PASSWORD for this local lab}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: on-failure
+    volumes:
+      - documents:/output
+
+volumes:
+  documents:
+  messages:
